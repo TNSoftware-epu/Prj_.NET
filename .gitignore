@@ -1,0 +1,31 @@
+## Visual Studio & .NET GitIgnore
+.vs/
+[Bb]in/
+[Oo]bj/
+apphost.exe
+
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+build/
+bld/
+
+# Temporary and Cache files
+*.tmp
+*.log
+*.cache
+.dtbcache.v2
+*.vsidx
+
+# SQL Server transaction logs
+*.ldf
