@@ -122,6 +122,30 @@ public partial class KhachHangControl : UserControl
         var txtEmail = new TextBox { Text = isNew ? "" : editing!.Email };
         var txtDiaChi = new TextBox { Text = isNew ? "" : editing!.DiaChi };
 
+        var chkOrder = new CheckBox { Text = isNew ? "Tạo kèm đơn hàng mới cho khách hàng này" : "Tạo thêm đơn hàng mới cho khách hàng này", AutoSize = true };
+        var txtMaDH = new TextBox { Text = UiTheme.NextCode("DH", _dhRepo.GetAll().Select(x => x.MaDH)) };
+        var gcList = _gcRepo.GetAll();
+        var cboGoi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, DataSource = gcList };
+        var cboPhong = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, DataSource = _pcRepo.GetAll() };
+        var dtpNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy-MM-dd HH:mm", Value = DateTime.Today.AddDays(1).AddHours(9) };
+        long initCoc = gcList.FirstOrDefault() is GoiChup firstGoi ? (long)Math.Ceiling(firstGoi.GiaGoi * 0.3m) : 500_000;
+        var spnCoc = new NumericUpDown { Minimum = 0, Maximum = 500_000_000, Increment = 100_000, Value = initCoc, ThousandsSeparator = true };
+        cboGoi.SelectedIndexChanged += (_, _) =>
+        {
+            if (cboGoi.SelectedItem is GoiChup gc)
+                spnCoc.Value = (long)Math.Ceiling(gc.GiaGoi * 0.3m);
+        };
+
+        var orderBox = new GroupBox { Text = "Thông tin đơn hàng mới", AutoSize = true, Visible = false, Dock = DockStyle.Fill };
+        var orderTbl = UiTheme.CreateFormLayout(5);
+        UiTheme.AddFormRow(orderTbl, 0, "Mã đơn hàng:", txtMaDH);
+        UiTheme.AddFormRow(orderTbl, 1, "Gói chụp:", cboGoi);
+        UiTheme.AddFormRow(orderTbl, 2, "Phòng Concept:", cboPhong);
+        UiTheme.AddFormRow(orderTbl, 3, "Ngày chụp:", dtpNgay);
+        UiTheme.AddFormRow(orderTbl, 4, "Tiền đặt cọc (VNĐ):", spnCoc);
+        orderBox.Controls.Add(orderTbl);
+        chkOrder.CheckedChanged += (_, _) => orderBox.Visible = chkOrder.Checked;
+
         var sdtPanel = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0) };
         sdtPanel.Controls.Add(txtSdt);
         if (isNew)
@@ -138,7 +162,8 @@ public partial class KhachHangControl : UserControl
                     txtTen.Text = found.HoTen;
                     txtEmail.Text = found.Email;
                     txtDiaChi.Text = found.DiaChi;
-                    MessageBox.Show(dlg, $"Đã tìm thấy khách hàng '{found.HoTen}' ({found.MaKH}).\nBạn có thể cập nhật và tích 'Tạo kèm đơn hàng ngay' bên dưới.",
+                    chkOrder.Checked = true;
+                    MessageBox.Show(dlg, $"Đã tìm thấy khách hàng '{found.HoTen}' ({found.MaKH}).\nKhung 'Tạo kèm đơn hàng mới' đã được mở sẵn bên dưới để bạn thêm đơn hàng mới cho khách này.",
                         "SĐT đã tồn tại", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
@@ -152,41 +177,14 @@ public partial class KhachHangControl : UserControl
             sdtPanel.Controls.Add(btnCheck);
         }
 
-        var chkOrder = new CheckBox { Text = "Tạo kèm đơn hàng ngay cho khách hàng này", AutoSize = true };
-        var txtMaDH = new TextBox { Text = UiTheme.NextCode("DH", _dhRepo.GetAll().Select(x => x.MaDH)) };
-        var gcList = _gcRepo.GetAll();
-        var cboGoi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, DataSource = gcList };
-        var cboPhong = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, DataSource = _pcRepo.GetAll() };
-        var dtpNgay = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "yyyy-MM-dd HH:mm", Value = DateTime.Today.AddDays(1).AddHours(9) };
-        long initCoc = gcList.FirstOrDefault() is GoiChup firstGoi ? (long)Math.Ceiling(firstGoi.GiaGoi * 0.3m) : 500_000;
-        var spnCoc = new NumericUpDown { Minimum = 0, Maximum = 500_000_000, Increment = 100_000, Value = initCoc, ThousandsSeparator = true };
-        cboGoi.SelectedIndexChanged += (_, _) =>
-        {
-            if (cboGoi.SelectedItem is GoiChup gc)
-                spnCoc.Value = (long)Math.Ceiling(gc.GiaGoi * 0.3m);
-        };
-
-        var orderBox = new GroupBox { Text = "Thông tin đơn hàng đi kèm", AutoSize = true, Visible = false, Dock = DockStyle.Fill };
-        var orderTbl = UiTheme.CreateFormLayout(5);
-        UiTheme.AddFormRow(orderTbl, 0, "Mã đơn hàng:", txtMaDH);
-        UiTheme.AddFormRow(orderTbl, 1, "Gói chụp:", cboGoi);
-        UiTheme.AddFormRow(orderTbl, 2, "Phòng Concept:", cboPhong);
-        UiTheme.AddFormRow(orderTbl, 3, "Ngày chụp:", dtpNgay);
-        UiTheme.AddFormRow(orderTbl, 4, "Tiền đặt cọc (VNĐ):", spnCoc);
-        orderBox.Controls.Add(orderTbl);
-        chkOrder.CheckedChanged += (_, _) => orderBox.Visible = chkOrder.Checked;
-
-        var tbl = UiTheme.CreateFormLayout(isNew ? 7 : 5);
+        var tbl = UiTheme.CreateFormLayout(7);
         UiTheme.AddFormRow(tbl, 0, "Mã khách hàng:", txtMa);
         UiTheme.AddFormRow(tbl, 1, "Số điện thoại:", sdtPanel);
         UiTheme.AddFormRow(tbl, 2, "Họ và tên:", txtTen);
         UiTheme.AddFormRow(tbl, 3, "Email:", txtEmail);
         UiTheme.AddFormRow(tbl, 4, "Địa chỉ:", txtDiaChi);
-        if (isNew)
-        {
-            tbl.Controls.Add(chkOrder, 0, 5); tbl.SetColumnSpan(chkOrder, 2);
-            tbl.Controls.Add(orderBox, 0, 6); tbl.SetColumnSpan(orderBox, 2);
-        }
+        tbl.Controls.Add(chkOrder, 0, 5); tbl.SetColumnSpan(chkOrder, 2);
+        tbl.Controls.Add(orderBox, 0, 6); tbl.SetColumnSpan(orderBox, 2);
 
         var btnSave = UiTheme.CreateButton(isNew ? "Lưu thông tin" : "Lưu thay đổi", UiTheme.Primary);
         btnSave.Click += (_, _) =>
@@ -194,13 +192,13 @@ public partial class KhachHangControl : UserControl
             try
             {
                 var kh = new KhachHang(txtMa.Text.Trim(), txtTen.Text.Trim(), txtSdt.Text.Trim(), txtEmail.Text.Trim(), txtDiaChi.Text.Trim());
-                if (isNew && chkOrder.Checked)
+                if (chkOrder.Checked)
                 {
                     if (cboGoi.SelectedItem is not GoiChup gc || cboPhong.SelectedItem is not PhongConcept pc) return;
                     long coc = (long)spnCoc.Value;
                     var tt = coc > 0 ? TrangThaiDonHang.DaDatCoc : TrangThaiDonHang.ChoChup;
                     var dh = new DonHang(txtMaDH.Text.Trim(), kh.MaKH, pc.MaPhong, gc.MaGoi, dtpNgay.Value, gc.GiaGoi, coc, tt);
-                    _khRepo.SaveWithOrder(kh, !existingFound, dh);
+                    _khRepo.SaveWithOrder(kh, isNew && !existingFound, dh);
                 }
                 else if (isNew && !existingFound)
                 {
@@ -212,7 +210,7 @@ public partial class KhachHangControl : UserControl
                 }
 
                 LoadData();
-                MessageBox.Show(dlg, "Lưu thông tin khách hàng thành công!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(dlg, chkOrder.Checked ? $"Đã lưu thông tin khách hàng và tạo mới đơn hàng '{txtMaDH.Text.Trim()}' thành công!" : "Lưu thông tin khách hàng thành công!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 dlg.DialogResult = DialogResult.OK;
             }
             catch (Exception ex)

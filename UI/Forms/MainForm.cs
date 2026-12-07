@@ -69,19 +69,37 @@ public partial class MainForm : Form
 
     public void SwitchModule(string moduleName)
     {
-        if (!_loadedControls.TryGetValue(moduleName, out var ctrl))
+        bool alreadyLoaded = _loadedControls.TryGetValue(moduleName, out var ctrl);
+        if (!alreadyLoaded)
         {
             ctrl = CreateModuleControl(moduleName);
             ctrl.Dock = DockStyle.Fill;
             _loadedControls[moduleName] = ctrl;
             pnlContent.Controls.Add(ctrl);
         }
+        else
+        {
+            RefreshModuleControl(ctrl!);
+        }
 
         foreach (Control c in pnlContent.Controls)
             c.Visible = ReferenceEquals(c, ctrl);
-        ctrl.BringToFront();
+        ctrl!.BringToFront();
         foreach (var (mod, btn) in _navButtons)
             btn.BackColor = mod == moduleName ? UiTheme.SidebarActive : UiTheme.SidebarBg;
+    }
+
+    private static void RefreshModuleControl(UserControl ctrl)
+    {
+        switch (ctrl)
+        {
+            case TaiKhoanControl tk: tk.LoadAccounts(); tk.LoadLogs(); break;
+            case NhanVienControl nv: nv.RefreshAll(); break;
+            case KhachHangControl kh: kh.LoadData(); break;
+            case DonHangControl dh: dh.LoadData(); break;
+            case LichLamControl ll: ll.LoadData(null, null); break;
+            case GoiChupControl gc: gc.LoadData(); break;
+        }
     }
 
     private static UserControl CreateModuleControl(string mod) => mod switch

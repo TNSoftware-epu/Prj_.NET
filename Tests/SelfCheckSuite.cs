@@ -101,11 +101,25 @@ public static class SelfCheckSuite
         ExpectThrows<SecurityException>(() => tkRepo.GetAll(), "RBAC block Kế toán from TaiKhoanRepository");
         ExpectThrows<SecurityException>(() => nvRepo.Delete("NV05"), "RBAC block Kế toán from NhanVienRepository.Delete");
 
-        // 4. WinForms instantiation & lazy RBAC module switching
+        // 4. WinForms instantiation, lazy RBAC & auto-reload on tab switch
         SessionManager.Login(admin!);
+        int dhCountBefore = dhRepo.GetAll().Count;
+        var existingKh = khRepo.GetAll()[0];
+        khRepo.SaveWithOrder(existingKh, isNewCustomer: false,
+            new DonHang("DH90", existingKh.MaKH, "P01", "G01", DateTime.Now.AddDays(3), 1_500_000, 500_000, TrangThaiDonHang.DaDatCoc));
+        Check(dhRepo.GetAll().Count == dhCountBefore + 1, "Existing customer SaveWithOrder must add a new order");
+        Check(dhRepo.GetById("DH01") is not null && dhRepo.GetById("DH90") is not null, "Old order must remain intact alongside new order");
+
         using (var lf = new LoginForm()) { }
         using (var mfAdmin = new MainForm())
         {
+            mfAdmin.SwitchModule(MainForm.ModNhanVien);
+            nvRepo.InsertWithAccount(
+                new NhanVien("NV90", "Test Reload", "001099009090", "NV tư vấn", "0912340090", 0, "Đang làm việc"),
+                new TaiKhoan("TK90", "NV90", "Test Reload", "reload_user", "", "NV tư vấn", "Hoạt động"),
+                "Studio@123");
+            mfAdmin.SwitchModule(MainForm.ModTaiKhoan);
+            Check(tkRepo.GetAll().Any(t => t.MaTK == "TK90"), "Account created via InsertWithAccount must exist in TaiKhoanRepository");
             foreach (string mod in MainForm.AllModules)
                 mfAdmin.SwitchModule(mod);
         }
